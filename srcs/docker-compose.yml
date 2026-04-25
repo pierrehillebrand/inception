@@ -1,0 +1,76 @@
+version: "3.8"
+
+services:
+  mariadb:
+    build: requirements/mariadb
+    container_name: mariadb
+    env_file: .env
+    restart: always
+    secrets:
+      - mysql_root_password
+      - mysql_password
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - inception
+
+  wordpress:
+    build: requirements/wordpress
+    container_name: wordpress
+    env_file: .env
+    expose:
+      - "9000"
+    depends_on:
+      - mariadb
+    secrets:
+      - wp_user_password
+      - wp_admin_password
+      - mysql_root_password
+      - mysql_password
+    volumes:
+      - wp_data:/var/www/html
+    networks:
+      - inception
+
+  nginx:
+    build: requirements/nginx
+    container_name: nginx
+    ports:
+      - "443:443"
+    depends_on:
+      - wordpress
+    volumes:
+      - wp_data:/var/www/html
+    networks:
+      - inception
+
+volumes:
+  db_data:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: /home/phillebr/data/mariadb
+  wp_data:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: /home/phillebr/data/wordpress
+
+networks:
+  inception:
+    driver: bridge
+
+secrets:
+  mysql_root_password:
+    file: ../secrets/mysql_root_password.txt
+  
+  mysql_password:
+    file: ../secrets/mysql_password.txt
+
+  wp_user_password:
+    file: ../secrets/wp_user_password.txt
+
+  wp_admin_password:
+    file: ../secrets/wp_admin_password.txt
